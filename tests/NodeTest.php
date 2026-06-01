@@ -1,63 +1,51 @@
 <?php
 
-use Illuminate\Database\Capsule\Manager as Capsule;
+namespace Lunar\Nestedset\Tests;
+
+use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Lunar\Nestedset\Collection;
 use Lunar\Nestedset\NestedSet;
-use PHPUnit\Framework\TestCase;
+use Lunar\Nestedset\Tests\Models\Category;
+use stdClass;
 
 class NodeTest extends TestCase
 {
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
-        $schema = Capsule::schema();
+        parent::setUp();
 
-        $schema->dropIfExists('categories');
+        Schema::dropIfExists('categories');
 
-        Capsule::disableQueryLog();
-
-        $schema->create('categories', function (Blueprint $table) {
+        Schema::create('categories', function (Blueprint $table) {
             $table->increments('id');
             $table->string('name');
             $table->softDeletes();
             NestedSet::columns($table);
         });
 
-        Capsule::enableQueryLog();
-    }
-
-    protected function setUp(): void
-    {
         $data = include __DIR__.'/data/categories.php';
 
-        Capsule::table('categories')->insert($data);
+        DB::table('categories')->insert($data);
 
-        Capsule::flushQueryLog();
+        $this->resetAutoIncrement('categories');
+
+        DB::connection()->enableQueryLog();
+        DB::connection()->flushQueryLog();
 
         Category::resetActionsPerformed();
 
         date_default_timezone_set('America/Denver');
     }
 
-    protected function tearDown(): void
-    {
-        Capsule::table('categories')->truncate();
-    }
-
-    // public static function tearDownAfterClass()
-    // {
-    //     $log = Capsule::getQueryLog();
-    //     foreach ($log as $item) {
-    //         echo $item['query']." with ".implode(', ', $item['bindings'])."\n";
-    //     }
-    // }
-
     public function assertTreeNotBroken($table = 'categories')
     {
         $checks = [];
 
-        $connection = Capsule::connection();
+        $connection = DB::connection();
 
         $table = $connection->getQueryGrammar()->wrapTable($table);
 
@@ -81,7 +69,7 @@ class NodeTest extends TestCase
         $actual = $connection->selectOne($sql);
 
         $this->assertEquals(null, $actual->errors, "The tree structure of $table is broken!");
-        $actual = (array) Capsule::connection()->selectOne($sql);
+        $actual = (array) DB::connection()->selectOne($sql);
 
         $this->assertEquals(['errors' => null], $actual, "The tree structure of $table is broken!");
     }
@@ -897,10 +885,10 @@ class NodeTest extends TestCase
 
     public function test_eager_load_ancestors()
     {
-        $queryLogCount = count(Capsule::connection()->getQueryLog());
+        $queryLogCount = count(DB::connection()->getQueryLog());
         $categories = Category::with('ancestors')->orderBy('name')->get();
 
-        $this->assertEquals($queryLogCount + 2, count(Capsule::connection()->getQueryLog()));
+        $this->assertEquals($queryLogCount + 2, count(DB::connection()->getQueryLog()));
 
         $expectedShape = [
             'apple (3)}' => 'store (1) > notebooks (2)',
@@ -931,10 +919,10 @@ class NodeTest extends TestCase
 
     public function test_lazy_load_ancestors()
     {
-        $queryLogCount = count(Capsule::connection()->getQueryLog());
+        $queryLogCount = count(DB::connection()->getQueryLog());
         $categories = Category::orderBy('name')->get();
 
-        $this->assertEquals($queryLogCount + 1, count(Capsule::connection()->getQueryLog()));
+        $this->assertEquals($queryLogCount + 1, count(DB::connection()->getQueryLog()));
 
         $expectedShape = [
             'apple (3)}' => 'store (1) > notebooks (2)',
@@ -961,7 +949,7 @@ class NodeTest extends TestCase
         }
 
         // assert that there is number of original query + 1 + number of rows to fulfill the relation
-        $this->assertEquals($queryLogCount + 12, count(Capsule::connection()->getQueryLog()));
+        $this->assertEquals($queryLogCount + 12, count(DB::connection()->getQueryLog()));
 
         $this->assertEquals($expectedShape, $output);
     }

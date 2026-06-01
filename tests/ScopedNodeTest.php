@@ -1,47 +1,42 @@
 <?php
 
-use Illuminate\Database\Capsule\Manager as Capsule;
+namespace Lunar\Nestedset\Tests;
+
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use LogicException;
 use Lunar\Nestedset\NestedSet;
-use PHPUnit\Framework\TestCase;
+use Lunar\Nestedset\Tests\Models\MenuItem;
 
 class ScopedNodeTest extends TestCase
 {
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
-        $schema = Capsule::schema();
+        parent::setUp();
 
-        $schema->dropIfExists('menu_items');
+        Schema::dropIfExists('menu_items');
 
-        Capsule::disableQueryLog();
-
-        $schema->create('menu_items', function (Blueprint $table) {
+        Schema::create('menu_items', function (Blueprint $table) {
             $table->increments('id');
             $table->unsignedInteger('menu_id');
             $table->string('title')->nullable();
             NestedSet::columns($table);
         });
 
-        Capsule::enableQueryLog();
-    }
-
-    protected function setUp(): void
-    {
         $data = include __DIR__.'/data/menu_items.php';
 
-        Capsule::table('menu_items')->insert($data);
+        DB::table('menu_items')->insert($data);
 
-        Capsule::flushQueryLog();
+        $this->resetAutoIncrement('menu_items');
+
+        DB::connection()->enableQueryLog();
+        DB::connection()->flushQueryLog();
 
         MenuItem::resetActionsPerformed();
 
         date_default_timezone_set('America/Denver');
-    }
-
-    protected function tearDown(): void
-    {
-        Capsule::table('menu_items')->truncate();
     }
 
     public function assertTreeNotBroken($menuId)

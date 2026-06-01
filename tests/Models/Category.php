@@ -1,11 +1,14 @@
 <?php
 
+namespace Lunar\Nestedset\Tests\Models;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Lunar\Nestedset\NodeTrait;
 
 class Category extends Model
 {
-    use \Lunar\Nestedset\NodeTrait, SoftDeletes;
+    use NodeTrait, SoftDeletes;
 
     protected $fillable = ['name', 'parent_id'];
 

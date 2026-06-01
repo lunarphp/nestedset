@@ -1,5 +1,7 @@
 <?php
 
+namespace Lunar\Nestedset\Tests\Models;
+
 use Illuminate\Database\Eloquent\Model;
 use Lunar\Nestedset\NodeTrait;
 
