@@ -2,11 +2,13 @@
 
 namespace Lunar\Nestedset;
 
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Arr;
 use LogicException;
 
@@ -14,34 +16,25 @@ trait NodeTrait
 {
     /**
      * Pending operation.
-     *
-     * @var array
      */
-    protected $pending;
+    protected ?array $pending = null;
 
     /**
      * Whether the node has moved since last save.
-     *
-     * @var bool
      */
-    protected $moved = false;
+    protected bool $moved = false;
 
-    /**
-     * @var \Carbon\Carbon
-     */
-    public static $deletedAt;
+    public static ?Carbon $deletedAt;
 
     /**
      * Keep track of the number of performed operations.
-     *
-     * @var int
      */
-    public static $actionsPerformed = 0;
+    public static int $actionsPerformed = 0;
 
     /**
      * Sign on model events.
      */
-    public static function bootNodeTrait()
+    public static function bootNodeTrait(): void
     {
         static::whenBooted(function () {
             static::saving(function ($model) {
@@ -71,12 +64,8 @@ trait NodeTrait
 
     /**
      * Set an action.
-     *
-     * @param string $action
-     *
-     * @return $this
      */
-    protected function setNodeAction($action)
+    protected function setNodeAction(string $action): static
     {
         $this->pending = func_get_args();
 
@@ -86,34 +75,33 @@ trait NodeTrait
     /**
      * Call pending action.
      */
-    protected function callPendingAction()
+    protected function callPendingAction(): void
     {
         $this->moved = false;
 
-        if ( ! $this->pending && ! $this->exists) {
+        if (! $this->pending && ! $this->exists) {
             $this->makeRoot();
         }
 
-        if ( ! $this->pending) return;
+        if (! $this->pending) {
+            return;
+        }
 
         $method = 'action'.ucfirst(array_shift($this->pending));
         $parameters = $this->pending;
 
         $this->pending = null;
 
-        $this->moved = call_user_func_array([ $this, $method ], $parameters);
+        $this->moved = call_user_func_array([$this, $method], $parameters);
     }
 
-    /**
-     * @return bool
-     */
-    public static function usesSoftDelete()
+    public static function usesSoftDelete(): bool
     {
         static $softDelete;
 
         if (is_null($softDelete)) {
             $softDelete = in_array(
-                \Illuminate\Database\Eloquent\SoftDeletes::class,
+                SoftDeletes::class,
                 class_uses_recursive(static::class)
             );
         }
@@ -121,10 +109,7 @@ trait NodeTrait
         return $softDelete;
     }
 
-    /**
-     * @return bool
-     */
-    protected function actionRaw()
+    protected function actionRaw(): bool
     {
         return true;
     }
@@ -132,10 +117,10 @@ trait NodeTrait
     /**
      * Make a root node.
      */
-    protected function actionRoot()
+    protected function actionRoot(): bool
     {
         // Simplest case that do not affect other nodes.
-        if ( ! $this->exists) {
+        if (! $this->exists) {
             $cut = $this->getLowerBound() + 1;
 
             $this->setLft($cut);
@@ -149,29 +134,22 @@ trait NodeTrait
 
     /**
      * Get the lower bound.
-     *
-     * @return int
      */
-    protected function getLowerBound()
+    protected function getLowerBound(): int
     {
-        return (int)$this->newNestedSetQuery()->max($this->getRgtName());
+        return (int) $this->newNestedSetQuery()->max($this->getRgtName());
     }
 
     /**
      * Append or prepend a node to the parent.
-     *
-     * @param self $parent
-     * @param bool $prepend
-     *
-     * @return bool
      */
-    protected function actionAppendOrPrepend(self $parent, $prepend = false)
+    protected function actionAppendOrPrepend(self $parent, bool $prepend = false): bool
     {
         $parent->refreshNode();
 
         $cut = $prepend ? $parent->getLft() + 1 : $parent->getRgt();
 
-        if ( ! $this->insertAt($cut)) {
+        if (! $this->insertAt($cut)) {
             return false;
         }
 
@@ -182,12 +160,8 @@ trait NodeTrait
 
     /**
      * Apply parent model.
-     *
-     * @param Model|null $value
-     *
-     * @return $this
      */
-    protected function setParent($value)
+    protected function setParent(?Model $value): static
     {
         $this->setParentId($value ? $value->getKey() : null)
             ->setRelation('parent', $value);
@@ -197,13 +171,8 @@ trait NodeTrait
 
     /**
      * Insert node before or after another node.
-     *
-     * @param self $node
-     * @param bool $after
-     *
-     * @return bool
      */
-    protected function actionBeforeOrAfter(self $node, $after = false)
+    protected function actionBeforeOrAfter(self $node, bool $after = false): bool
     {
         $node->refreshNode();
 
@@ -213,22 +182,22 @@ trait NodeTrait
     /**
      * Refresh node's crucial attributes.
      */
-    public function refreshNode()
+    public function refreshNode(): void
     {
-        if ( ! $this->exists || static::$actionsPerformed === 0) return;
+        if (! $this->exists || static::$actionsPerformed === 0) {
+            return;
+        }
 
         $attributes = $this->newNestedSetQuery()->getNodeData($this->getKey());
 
         $this->attributes = array_merge($this->attributes, $attributes);
-//        $this->original = array_merge($this->original, $attributes);
+        //        $this->original = array_merge($this->original, $attributes);
     }
 
     /**
      * Relation to the parent.
-     *
-     * @return BelongsTo
      */
-    public function parent()
+    public function parent(): BelongsTo
     {
         return $this->belongsTo(get_class($this), $this->getParentIdName())
             ->setModel($this);
@@ -236,10 +205,8 @@ trait NodeTrait
 
     /**
      * Relation to children.
-     *
-     * @return HasMany
      */
-    public function children()
+    public function children(): HasMany
     {
         return $this->hasMany(get_class($this), $this->getParentIdName())
             ->setModel($this);
@@ -247,20 +214,16 @@ trait NodeTrait
 
     /**
      * Get query for descendants of the node.
-     *
-     * @return DescendantsRelation
      */
-    public function descendants()
+    public function descendants(): DescendantsRelation
     {
         return new DescendantsRelation($this->newQuery(), $this);
     }
 
     /**
      * Get query for siblings of the node.
-     *
-     * @return QueryBuilder
      */
-    public function siblings()
+    public function siblings(): QueryBuilder
     {
         return $this->newScopedQuery()
             ->where($this->getKeyName(), '<>', $this->getKey())
@@ -269,10 +232,8 @@ trait NodeTrait
 
     /**
      * Get the node siblings and the node itself.
-     *
-     * @return \Lunar\Nestedset\QueryBuilder
      */
-    public function siblingsAndSelf()
+    public function siblingsAndSelf(): QueryBuilder
     {
         return $this->newScopedQuery()
             ->where($this->getParentIdName(), '=', $this->getParentId());
@@ -280,22 +241,16 @@ trait NodeTrait
 
     /**
      * Get query for the node siblings and the node itself.
-     *
-     * @param  array $columns
-     *
-     * @return \Illuminate\Database\Eloquent\Collection
      */
-    public function getSiblingsAndSelf(array $columns = [ '*' ])
+    public function getSiblingsAndSelf(array $columns = ['*']): EloquentCollection
     {
         return $this->siblingsAndSelf()->get($columns);
     }
 
     /**
      * Get query for siblings after the node.
-     *
-     * @return QueryBuilder
      */
-    public function nextSiblings()
+    public function nextSiblings(): QueryBuilder
     {
         return $this->nextNodes()
             ->where($this->getParentIdName(), '=', $this->getParentId());
@@ -303,10 +258,8 @@ trait NodeTrait
 
     /**
      * Get query for siblings before the node.
-     *
-     * @return QueryBuilder
      */
-    public function prevSiblings()
+    public function prevSiblings(): QueryBuilder
     {
         return $this->prevNodes()
             ->where($this->getParentIdName(), '=', $this->getParentId());
@@ -314,10 +267,8 @@ trait NodeTrait
 
     /**
      * Get query for nodes after current node.
-     *
-     * @return QueryBuilder
      */
-    public function nextNodes()
+    public function nextNodes(): QueryBuilder
     {
         return $this->newScopedQuery()
             ->where($this->getLftName(), '>', $this->getLft());
@@ -325,10 +276,8 @@ trait NodeTrait
 
     /**
      * Get query for nodes before current node in reversed order.
-     *
-     * @return QueryBuilder
      */
-    public function prevNodes()
+    public function prevNodes(): QueryBuilder
     {
         return $this->newScopedQuery()
             ->where($this->getLftName(), '<', $this->getLft());
@@ -336,20 +285,16 @@ trait NodeTrait
 
     /**
      * Get query ancestors of the node.
-     *
-     * @return  AncestorsRelation
      */
-    public function ancestors()
+    public function ancestors(): AncestorsRelation
     {
         return new AncestorsRelation($this->newQuery(), $this);
     }
 
     /**
      * Make this node a root node.
-     *
-     * @return $this
      */
-    public function makeRoot()
+    public function makeRoot(): static
     {
         $this->setParent(null)->dirtyBounds();
 
@@ -358,10 +303,8 @@ trait NodeTrait
 
     /**
      * Save node as root.
-     *
-     * @return bool
      */
-    public function saveAsRoot()
+    public function saveAsRoot(): bool
     {
         if ($this->exists && $this->isRoot()) {
             return $this->save();
@@ -372,59 +315,37 @@ trait NodeTrait
 
     /**
      * Append and save a node.
-     *
-     * @param self $node
-     *
-     * @return bool
      */
-    public function appendNode(self $node)
+    public function appendNode(self $node): bool
     {
         return $node->appendToNode($this)->save();
     }
 
     /**
      * Prepend and save a node.
-     *
-     * @param self $node
-     *
-     * @return bool
      */
-    public function prependNode(self $node)
+    public function prependNode(self $node): bool
     {
         return $node->prependToNode($this)->save();
     }
 
     /**
      * Append a node to the new parent.
-     *
-     * @param self $parent
-     *
-     * @return $this
      */
-    public function appendToNode(self $parent)
+    public function appendToNode(self $parent): static
     {
         return $this->appendOrPrependTo($parent);
     }
 
     /**
      * Prepend a node to the new parent.
-     *
-     * @param self $parent
-     *
-     * @return $this
      */
-    public function prependToNode(self $parent)
+    public function prependToNode(self $parent): static
     {
         return $this->appendOrPrependTo($parent, true);
     }
 
-    /**
-     * @param self $parent
-     * @param bool $prepend
-     *
-     * @return self
-     */
-    public function appendOrPrependTo(self $parent, $prepend = false)
+    public function appendOrPrependTo(self $parent, bool $prepend = false): static
     {
         $this->assertNodeExists($parent)
             ->assertNotDescendant($parent)
@@ -437,41 +358,27 @@ trait NodeTrait
 
     /**
      * Insert self after a node.
-     *
-     * @param self $node
-     *
-     * @return $this
      */
-    public function afterNode(self $node)
+    public function afterNode(self $node): static
     {
         return $this->beforeOrAfterNode($node, true);
     }
 
     /**
      * Insert self before node.
-     *
-     * @param self $node
-     *
-     * @return $this
      */
-    public function beforeNode(self $node)
+    public function beforeNode(self $node): static
     {
         return $this->beforeOrAfterNode($node);
     }
 
-    /**
-     * @param self $node
-     * @param bool $after
-     *
-     * @return self
-     */
-    public function beforeOrAfterNode(self $node, $after = false)
+    public function beforeOrAfterNode(self $node, bool $after = false): static
     {
         $this->assertNodeExists($node)
             ->assertNotDescendant($node)
             ->assertSameScope($node);
 
-        if ( ! $this->isSiblingOf($node)) {
+        if (! $this->isSiblingOf($node)) {
             $this->setParent($node->getRelationValue('parent'));
         }
 
@@ -482,26 +389,20 @@ trait NodeTrait
 
     /**
      * Insert self after a node and save.
-     *
-     * @param self $node
-     *
-     * @return bool
      */
-    public function insertAfterNode(self $node)
+    public function insertAfterNode(self $node): bool
     {
         return $this->afterNode($node)->save();
     }
 
     /**
      * Insert self before a node and save.
-     *
-     * @param self $node
-     *
-     * @return bool
      */
-    public function insertBeforeNode(self $node)
+    public function insertBeforeNode(self $node): bool
     {
-        if ( ! $this->beforeNode($node)->save()) return false;
+        if (! $this->beforeNode($node)->save()) {
+            return false;
+        }
 
         // We'll update the target node since it will be moved
         $node->refreshNode();
@@ -509,14 +410,7 @@ trait NodeTrait
         return true;
     }
 
-    /**
-     * @param $lft
-     * @param $rgt
-     * @param $parentId
-     *
-     * @return $this
-     */
-    public function rawNode($lft, $rgt, $parentId)
+    public function rawNode(mixed $lft, mixed $rgt, mixed $parentId): static
     {
         $this->setLft($lft)->setRgt($rgt)->setParentId($parentId);
 
@@ -525,52 +419,44 @@ trait NodeTrait
 
     /**
      * Move node up given amount of positions.
-     *
-     * @param int $amount
-     *
-     * @return bool
      */
-    public function up($amount = 1)
+    public function up(int $amount = 1): bool
     {
         $sibling = $this->prevSiblings()
             ->defaultOrder('desc')
             ->skip($amount - 1)
             ->first();
 
-        if ( ! $sibling) return false;
+        if (! $sibling) {
+            return false;
+        }
 
         return $this->insertBeforeNode($sibling);
     }
 
     /**
      * Move node down given amount of positions.
-     *
-     * @param int $amount
-     *
-     * @return bool
      */
-    public function down($amount = 1)
+    public function down(int $amount = 1): bool
     {
         $sibling = $this->nextSiblings()
             ->defaultOrder()
             ->skip($amount - 1)
             ->first();
 
-        if ( ! $sibling) return false;
+        if (! $sibling) {
+            return false;
+        }
 
         return $this->insertAfterNode($sibling);
     }
 
     /**
      * Insert node at specific position.
-     *
-     * @param  int $position
-     *
-     * @return bool
      */
-    protected function insertAt($position)
+    protected function insertAt(int $position): bool
     {
-        ++static::$actionsPerformed;
+        static::$actionsPerformed++;
 
         $result = $this->exists
             ? $this->moveNode($position)
@@ -583,17 +469,15 @@ trait NodeTrait
      * Move a node to the new position.
      *
      * @since 2.0
-     *
-     * @param int $position
-     *
-     * @return int
      */
-    protected function moveNode($position)
+    protected function moveNode(int $position): bool
     {
         $updated = $this->newNestedSetQuery()
-                ->moveNode($this->getKey(), $position) > 0;
+            ->moveNode($this->getKey(), $position) > 0;
 
-        if ($updated) $this->refreshNode();
+        if ($updated) {
+            $this->refreshNode();
+        }
 
         return $updated;
     }
@@ -602,12 +486,8 @@ trait NodeTrait
      * Insert new node at specified position.
      *
      * @since 2.0
-     *
-     * @param int $position
-     *
-     * @return bool
      */
-    protected function insertNode($position)
+    protected function insertNode(int $position): bool
     {
         $this->newNestedSetQuery()->makeGap($position, 2);
 
@@ -622,7 +502,7 @@ trait NodeTrait
     /**
      * Update the tree when the node is removed physically.
      */
-    protected function deleteDescendants()
+    protected function deleteDescendants(): void
     {
         $lft = $this->getLft();
         $rgt = $this->getRgt();
@@ -647,10 +527,8 @@ trait NodeTrait
 
     /**
      * Restore the descendants.
-     *
-     * @param $deletedAt
      */
-    protected function restoreDescendants($deletedAt)
+    protected function restoreDescendants(mixed $deletedAt): void
     {
         $this->descendants()
             ->where($this->getDeletedAtColumn(), '>=', $deletedAt)
@@ -662,7 +540,7 @@ trait NodeTrait
      *
      * @since 2.0
      */
-    public function newEloquentBuilder($query)
+    public function newEloquentBuilder($query): QueryBuilder
     {
         return new QueryBuilder($query);
     }
@@ -671,10 +549,8 @@ trait NodeTrait
      * Get a new base query that includes deleted nodes.
      *
      * @since 1.1
-     *
-     * @return QueryBuilder
      */
-    public function newNestedSetQuery($table = null)
+    public function newNestedSetQuery(?string $table = null): QueryBuilder
     {
         $builder = $this->usesSoftDelete()
             ? $this->withTrashed()
@@ -683,54 +559,39 @@ trait NodeTrait
         return $this->applyNestedSetScope($builder, $table);
     }
 
-    /**
-     * @param string|null $table
-     *
-     * @return QueryBuilder
-     */
-    public function newScopedQuery($table = null)
+    public function newScopedQuery(?string $table = null): QueryBuilder
     {
         return $this->applyNestedSetScope($this->newQuery(), $table);
     }
 
     /**
-     * @param mixed $query
-     * @param string|null $table
-     *
+     * @param  mixed  $query
      * @return mixed
      */
-    public function applyNestedSetScope($query, $table = null)
+    public function applyNestedSetScope($query, ?string $table = null)
     {
-        if ( ! $scoped = $this->getScopeAttributes()) {
+        if (! $scoped = $this->getScopeAttributes()) {
             return $query;
         }
 
-        if ( ! $table) {
+        if (! $table) {
             $table = $this->getTable();
         }
 
         foreach ($scoped as $attribute) {
             $query->where($table.'.'.$attribute, '=',
-                          $this->getAttributeValue($attribute));
+                $this->getAttributeValue($attribute));
         }
 
         return $query;
     }
 
-    /**
-     * @return array
-     */
-    protected function getScopeAttributes()
+    protected function getScopeAttributes(): ?array
     {
         return null;
     }
 
-    /**
-     * @param array $attributes
-     *
-     * @return QueryBuilder
-     */
-    public static function scoped(array $attributes)
+    public static function scoped(array $attributes): QueryBuilder
     {
         $instance = new static;
 
@@ -742,7 +603,7 @@ trait NodeTrait
     /**
      * {@inheritdoc}
      */
-    public function newCollection(array $models = array())
+    public function newCollection(array $models = []): Collection
     {
         return new Collection($models);
     }
@@ -751,10 +612,8 @@ trait NodeTrait
      * {@inheritdoc}
      *
      * Use `children` key on `$attributes` to create child nodes.
-     *
-     * @param self|null $parent
      */
-    public static function create(array $attributes = [], ?self $parent = null)
+    public static function create(array $attributes = [], ?self $parent = null): static
     {
         $children = Arr::pull($attributes, 'children');
 
@@ -769,7 +628,7 @@ trait NodeTrait
         // Now create children
         $relation = new EloquentCollection;
 
-        foreach ((array)$children as $child) {
+        foreach ((array) $children as $child) {
             $relation->add($child = static::create($child, $instance));
 
             $child->setRelation('parent', $instance);
@@ -782,12 +641,12 @@ trait NodeTrait
 
     /**
      * Get node height (rgt - lft + 1).
-     *
-     * @return int
      */
-    public function getNodeHeight()
+    public function getNodeHeight(): int
     {
-        if ( ! $this->exists) return 2;
+        if (! $this->exists) {
+            return 2;
+        }
 
         return $this->getRgt() - $this->getLft() + 1;
     }
@@ -807,13 +666,13 @@ trait NodeTrait
      *
      * Behind the scenes node is appended to found parent node.
      *
-     * @param int $value
-     *
      * @throws Exception If parent node doesn't exists
      */
-    public function setParentIdAttribute($value)
+    public function setParentIdAttribute(mixed $value): void
     {
-        if ($this->getParentId() == $value) return;
+        if ($this->getParentId() == $value) {
+            return;
+        }
 
         if ($value) {
             $this->appendToNode($this->newScopedQuery()->findOrFail($value));
@@ -824,78 +683,61 @@ trait NodeTrait
 
     /**
      * Get whether node is root.
-     *
-     * @return boolean
      */
-    public function isRoot()
+    public function isRoot(): bool
     {
         return is_null($this->getParentId());
     }
 
-    /**
-     * @return bool
-     */
-    public function isLeaf()
+    public function isLeaf(): bool
     {
         return $this->getLft() + 1 == $this->getRgt();
     }
 
     /**
      * Get the lft key name.
-     *
-     * @return  string
      */
-    public function getLftName()
+    public function getLftName(): string
     {
         return NestedSet::LFT;
     }
 
     /**
      * Get the rgt key name.
-     *
-     * @return  string
      */
-    public function getRgtName()
+    public function getRgtName(): string
     {
         return NestedSet::RGT;
     }
 
     /**
      * Get the parent id key name.
-     *
-     * @return  string
      */
-    public function getParentIdName()
+    public function getParentIdName(): string
     {
         return NestedSet::PARENT_ID;
     }
 
     /**
      * Get the value of the model's lft key.
-     *
-     * @return  integer
      */
-    public function getLft()
+    public function getLft(): mixed
     {
         return $this->getAttributeValue($this->getLftName());
     }
 
     /**
      * Get the value of the model's rgt key.
-     *
-     * @return  integer
      */
-    public function getRgt()
+    public function getRgt(): mixed
     {
         return $this->getAttributeValue($this->getRgtName());
     }
 
     /**
      * Get the value of the model's parent id key.
-     *
-     * @return  integer
      */
-    public function getParentId()
+    public function getParentId(): mixed
     {
         return $this->getAttributeValue($this->getParentIdName());
     }
@@ -904,12 +746,8 @@ trait NodeTrait
      * Returns node that is next to current node without constraining to siblings.
      *
      * This can be either a next sibling or a next sibling of the parent node.
-     *
-     * @param array $columns
-     *
-     * @return self
      */
-    public function getNextNode(array $columns = [ '*' ])
+    public function getNextNode(array $columns = ['*']): ?Model
     {
         return $this->nextNodes()->defaultOrder()->first($columns);
     }
@@ -918,94 +756,63 @@ trait NodeTrait
      * Returns node that is before current node without constraining to siblings.
      *
      * This can be either a prev sibling or parent node.
-     *
-     * @param array $columns
-     *
-     * @return self
      */
-    public function getPrevNode(array $columns = [ '*' ])
+    public function getPrevNode(array $columns = ['*']): ?Model
     {
         return $this->prevNodes()->defaultOrder('desc')->first($columns);
     }
 
-    /**
-     * @param array $columns
-     *
-     * @return Collection
-     */
-    public function getAncestors(array $columns = [ '*' ])
+    public function getAncestors(array $columns = ['*']): Collection
     {
         return $this->ancestors()->get($columns);
     }
 
     /**
-     * @param array $columns
-     *
-     * @return Collection|self[]
+     * @return Collection<int, self>
      */
-    public function getDescendants(array $columns = [ '*' ])
+    public function getDescendants(array $columns = ['*']): Collection
     {
         return $this->descendants()->get($columns);
     }
 
     /**
-     * @param array $columns
-     *
-     * @return Collection|self[]
+     * @return Collection<int, self>
      */
-    public function getSiblings(array $columns = [ '*' ])
+    public function getSiblings(array $columns = ['*']): Collection
     {
         return $this->siblings()->get($columns);
     }
 
     /**
-     * @param array $columns
-     *
-     * @return Collection|self[]
+     * @return Collection<int, self>
      */
-    public function getNextSiblings(array $columns = [ '*' ])
+    public function getNextSiblings(array $columns = ['*']): Collection
     {
         return $this->nextSiblings()->get($columns);
     }
 
     /**
-     * @param array $columns
-     *
-     * @return Collection|self[]
+     * @return Collection<int, self>
      */
-    public function getPrevSiblings(array $columns = [ '*' ])
+    public function getPrevSiblings(array $columns = ['*']): Collection
     {
         return $this->prevSiblings()->get($columns);
     }
 
-    /**
-     * @param array $columns
-     *
-     * @return self
-     */
-    public function getNextSibling(array $columns = [ '*' ])
+    public function getNextSibling(array $columns = ['*']): ?Model
     {
         return $this->nextSiblings()->defaultOrder()->first($columns);
     }
 
-    /**
-     * @param array $columns
-     *
-     * @return self
-     */
-    public function getPrevSibling(array $columns = [ '*' ])
+    public function getPrevSibling(array $columns = ['*']): ?Model
     {
         return $this->prevSiblings()->defaultOrder('desc')->first($columns);
     }
 
     /**
      * Get whether a node is a descendant of other node.
-     *
-     * @param self $other
-     *
-     * @return bool
      */
-    public function isDescendantOf(self $other)
+    public function isDescendantOf(self $other): bool
     {
         return $this->getLft() > $other->getLft() &&
             $this->getLft() < $other->getRgt() &&
@@ -1014,12 +821,8 @@ trait NodeTrait
 
     /**
      * Get whether a node is itself or a descendant of other node.
-     *
-     * @param self $other
-     *
-     * @return bool
      */
-    public function isSelfOrDescendantOf(self $other)
+    public function isSelfOrDescendantOf(self $other): bool
     {
         return $this->getLft() >= $other->getLft() &&
             $this->getLft() < $other->getRgt();
@@ -1027,66 +830,45 @@ trait NodeTrait
 
     /**
      * Get whether the node is immediate children of other node.
-     *
-     * @param self $other
-     *
-     * @return bool
      */
-    public function isChildOf(self $other)
+    public function isChildOf(self $other): bool
     {
         return $this->getParentId() == $other->getKey();
     }
 
     /**
      * Get whether the node is a sibling of another node.
-     *
-     * @param self $other
-     *
-     * @return bool
      */
-    public function isSiblingOf(self $other)
+    public function isSiblingOf(self $other): bool
     {
         return $this->getParentId() == $other->getParentId();
     }
 
     /**
      * Get whether the node is an ancestor of other node, including immediate parent.
-     *
-     * @param self $other
-     *
-     * @return bool
      */
-    public function isAncestorOf(self $other)
+    public function isAncestorOf(self $other): bool
     {
         return $other->isDescendantOf($this);
     }
 
     /**
      * Get whether the node is itself or an ancestor of other node, including immediate parent.
-     *
-     * @param self $other
-     *
-     * @return bool
      */
-    public function isSelfOrAncestorOf(self $other)
+    public function isSelfOrAncestorOf(self $other): bool
     {
         return $other->isSelfOrDescendantOf($this);
     }
 
     /**
      * Get whether the node has moved since last save.
-     *
-     * @return bool
      */
-    public function hasMoved()
+    public function hasMoved(): bool
     {
         return $this->moved;
     }
 
-    /**
-     * @return array
-     */
-    protected function getArrayableRelations()
+    protected function getArrayableRelations(): array
     {
         $result = parent::getArrayableRelations();
 
@@ -1098,62 +880,39 @@ trait NodeTrait
 
     /**
      * Get whether user is intended to delete the model from database entirely.
-     *
-     * @return bool
      */
-    protected function hardDeleting()
+    protected function hardDeleting(): bool
     {
         return ! $this->usesSoftDelete() || $this->forceDeleting;
     }
 
-    /**
-     * @return array
-     */
-    public function getBounds()
+    public function getBounds(): array
     {
-        return [ $this->getLft(), $this->getRgt() ];
+        return [$this->getLft(), $this->getRgt()];
     }
 
-    /**
-     * @param $value
-     *
-     * @return $this
-     */
-    public function setLft($value)
+    public function setLft(mixed $value): static
     {
         $this->attributes[$this->getLftName()] = $value;
 
         return $this;
     }
 
-    /**
-     * @param $value
-     *
-     * @return $this
-     */
-    public function setRgt($value)
+    public function setRgt(mixed $value): static
     {
         $this->attributes[$this->getRgtName()] = $value;
 
         return $this;
     }
 
-    /**
-     * @param $value
-     *
-     * @return $this
-     */
-    public function setParentId($value)
+    public function setParentId(mixed $value): static
     {
         $this->attributes[$this->getParentIdName()] = $value;
 
         return $this;
     }
 
-    /**
-     * @return $this
-     */
-    protected function dirtyBounds()
+    protected function dirtyBounds(): static
     {
         $this->original[$this->getLftName()] = null;
         $this->original[$this->getRgtName()] = null;
@@ -1161,12 +920,7 @@ trait NodeTrait
         return $this;
     }
 
-    /**
-     * @param self $node
-     *
-     * @return $this
-     */
-    protected function assertNotDescendant(self $node)
+    protected function assertNotDescendant(self $node): static
     {
         if ($node == $this || $node->isDescendantOf($this)) {
             throw new LogicException('Node must not be a descendant.');
@@ -1175,26 +929,18 @@ trait NodeTrait
         return $this;
     }
 
-    /**
-     * @param self $node
-     *
-     * @return $this
-     */
-    protected function assertNodeExists(self $node)
+    protected function assertNodeExists(self $node): static
     {
-        if ( ! $node->getLft() || ! $node->getRgt()) {
+        if (! $node->getLft() || ! $node->getRgt()) {
             throw new LogicException('Node must exists.');
         }
 
         return $this;
     }
 
-    /**
-     * @param self $node
-     */
-    protected function assertSameScope(self $node)
+    protected function assertSameScope(self $node): void
     {
-        if ( ! $scoped = $this->getScopeAttributes()) {
+        if (! $scoped = $this->getScopeAttributes()) {
             return;
         }
 
@@ -1205,12 +951,9 @@ trait NodeTrait
         }
     }
 
-    /**
-     * @param self $node
-     */
     protected function isSameScope(self $node): bool
     {
-        if ( ! $scoped = $this->getScopeAttributes()) {
+        if (! $scoped = $this->getScopeAttributes()) {
             return true;
         }
 
@@ -1223,12 +966,7 @@ trait NodeTrait
         return true;
     }
 
-    /**
-     * @param array|null $except
-     *
-     * @return \Illuminate\Database\Eloquent\Model
-     */
-    public function replicate(?array $except = null)
+    public function replicate(?array $except = null): static
     {
         $defaults = [
             $this->getParentIdName(),

@@ -8,48 +8,28 @@ class AncestorsRelation extends BaseRelation
 {
     /**
      * Set the base constraints on the relation query.
-     *
-     * @return void
      */
-    public function addConstraints()
+    public function addConstraints(): void
     {
-        if ( ! static::$constraints) return;
+        if (! static::$constraints) {
+            return;
+        }
 
         $this->query->whereAncestorOf($this->parent)
             ->applyNestedSetScope();
     }
 
-    /**
-     * @param Model $model
-     * @param $related
-     *
-     * @return bool
-     */
-    protected function matches(Model $model, $related)
+    protected function matches(Model $model, Model $related): bool
     {
         return $related->isAncestorOf($model);
     }
 
-    /**
-     * @param QueryBuilder $query
-     * @param Model $model
-     *
-     * @return void
-     */
-    protected function addEagerConstraint($query, $model)
+    protected function addEagerConstraint(QueryBuilder $query, Model $model): void
     {
         $query->orWhereAncestorOf($model);
     }
 
-    /**
-     * @param $hash
-     * @param $table
-     * @param $lft
-     * @param $rgt
-     *
-     * @return string
-     */
-    protected function relationExistenceCondition($hash, $table, $lft, $rgt)
+    protected function relationExistenceCondition(string $hash, string $table, string $lft, string $rgt): string
     {
         $key = $this->getBaseQuery()->getGrammar()->wrap($this->parent->getKeyName());
 

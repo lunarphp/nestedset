@@ -1,13 +1,17 @@
 <?php
 
+namespace Lunar\Nestedset\Tests\Models;
 
-class MenuItem extends \Illuminate\Database\Eloquent\Model
+use Illuminate\Database\Eloquent\Model;
+use Lunar\Nestedset\NodeTrait;
+
+class MenuItem extends Model
 {
-    use \Lunar\Nestedset\NodeTrait;
+    use NodeTrait;
 
     public $timestamps = false;
 
-    protected $fillable = ['menu_id','parent_id'];
+    protected $fillable = ['menu_id', 'parent_id'];
 
     public static function resetActionsPerformed()
     {
@@ -18,5 +22,4 @@ class MenuItem extends \Illuminate\Database\Eloquent\Model
     {
         return ['menu_id'];
     }
-
 }

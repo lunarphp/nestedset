@@ -31,8 +31,16 @@
             "Lunar\\Nestedset\\": "src/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Lunar\\Nestedset\\Tests\\": "tests/"
+        }
+    },
     "require-dev": {
-        "phpunit/phpunit": "^11.0"
+        "phpunit/phpunit": "^11.0",
+        "laravel/pint": "^1.29",
+        "orchestra/testbench": "^10.0|^11.0",
+        "larastan/larastan": "^3.0"
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
@@ -46,6 +54,15 @@
     "scripts": {
         "test": [
             "@php ./vendor/bin/phpunit"
+        ],
+        "format": [
+            "@php ./vendor/bin/pint"
+        ],
+        "lint": [
+            "@php ./vendor/bin/pint --test"
+        ],
+        "analyse": [
+            "@php ./vendor/bin/phpstan analyse"
         ]
     }
 }

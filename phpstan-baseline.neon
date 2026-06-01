@@ -1,0 +1,343 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isAncestorOf\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/AncestorsRelation.php
+
+		-
+			message: '#^Call to method getKeyName\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/AncestorsRelation.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:newScopedQuery\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/BaseRelation.php
+
+		-
+			message: '#^Call to method getLftName\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/BaseRelation.php
+
+		-
+			message: '#^Call to method getRgtName\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/BaseRelation.php
+
+		-
+			message: '#^Call to method newQuery\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/BaseRelation.php
+
+		-
+			message: '#^PHPDoc type Illuminate\\Database\\Eloquent\\Model\|Lunar\\Nestedset\\NodeTrait of property Lunar\\Nestedset\\BaseRelation\:\:\$parent is not covariant with PHPDoc type Illuminate\\Database\\Eloquent\\Model of overridden property Illuminate\\Database\\Eloquent\\Relations\\Relation\<Illuminate\\Database\\Eloquent\\Model,Illuminate\\Database\\Eloquent\\Model,mixed\>\:\:\$parent\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: src/BaseRelation.php
+
+		-
+			message: '#^Parameter \#1 \$query of method Lunar\\Nestedset\\BaseRelation\:\:addEagerConstraint\(\) expects Lunar\\Nestedset\\QueryBuilder, Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/BaseRelation.php
+
+		-
+			message: '#^Property Lunar\\Nestedset\\BaseRelation\:\:\$parent has invalid type Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: property.trait
+			count: 1
+			path: src/BaseRelation.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:getParentIdName\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Collection.php
+
+		-
+			message: '#^Call to method getKey\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Collection.php
+
+		-
+			message: '#^Call to method getLft\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/Collection.php
+
+		-
+			message: '#^Call to method getParentId\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 3
+			path: src/Collection.php
+
+		-
+			message: '#^Call to method setRelation\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 3
+			path: src/Collection.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 2
+			path: src/Collection.php
+
+		-
+			message: '#^PHPDoc tag @var for variable \$child has invalid type Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: varTag.trait
+			count: 1
+			path: src/Collection.php
+
+		-
+			message: '#^PHPDoc tag @var for variable \$node has invalid type Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: varTag.trait
+			count: 3
+			path: src/Collection.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 3
+			path: src/Collection.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isDescendantOf\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/DescendantsRelation.php
+
+		-
+			message: '#^Trait Lunar\\Nestedset\\NodeTrait is used zero times and is not analysed\.$#'
+			identifier: trait.unused
+			count: 1
+			path: src/NodeTrait.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:rawNode\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to an undefined method Lunar\\Nestedset\\QueryBuilder\:\:withTrashed\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method applyNestedSetScope\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 5
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method freshTimestamp\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method fromDateTime\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method getAttributes\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method getKey\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method getKeyName\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 8
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method getLft\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method getLftName\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 9
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method getParentId\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method getParentIdName\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 7
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method getRgt\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method getRgtName\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 7
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method getTable\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 6
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method isDirty\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method newCollection\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method newInstance\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method newNestedSetQuery\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 8
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method newQuery\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method newScopedQuery\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 3
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method rawNode\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Call to method usesSoftDelete\(\) on an unknown class Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: class.notFound
+			count: 3
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Method Lunar\\Nestedset\\QueryBuilder\:\:ancestorsAndSelf\(\) should return Lunar\\Nestedset\\Collection but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Method Lunar\\Nestedset\\QueryBuilder\:\:ancestorsOf\(\) should return Lunar\\Nestedset\\Collection but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Method Lunar\\Nestedset\\QueryBuilder\:\:descendantsOf\(\) should return Lunar\\Nestedset\\Collection but returns Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Method Lunar\\Nestedset\\QueryBuilder\:\:descendantsOf\(\) should return Lunar\\Nestedset\\Collection but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Method Lunar\\Nestedset\\QueryBuilder\:\:leaves\(\) should return Lunar\\Nestedset\\Collection but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Method Lunar\\Nestedset\\QueryBuilder\:\:whereIsLeaf\(\) should return static\(Lunar\\Nestedset\\QueryBuilder\) but returns Lunar\\Nestedset\\QueryBuilder\.$#'
+			identifier: return.type
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^PHPDoc tag @var for variable \$model has invalid type Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: varTag.trait
+			count: 3
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^PHPDoc type Illuminate\\Database\\Eloquent\\Model\|Lunar\\Nestedset\\NodeTrait of property Lunar\\Nestedset\\QueryBuilder\:\:\$model is not covariant with PHPDoc type Illuminate\\Database\\Eloquent\\Model of overridden property Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:\$model\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Parameter \$parent of method Lunar\\Nestedset\\QueryBuilder\:\:fixNodes\(\) has invalid type Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: parameter.trait
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Parameter \$root of method Lunar\\Nestedset\\QueryBuilder\:\:fixSubtree\(\) has invalid type Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: parameter.trait
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Parameter \$root of method Lunar\\Nestedset\\QueryBuilder\:\:fixTree\(\) has invalid type Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: parameter.trait
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Property Lunar\\Nestedset\\QueryBuilder\:\:\$model has invalid type Lunar\\Nestedset\\NodeTrait\.$#'
+			identifier: property.trait
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: src/QueryBuilder.php
+
+		-
+			message: '#^Variable \$model in PHPDoc tag @var does not exist\.$#'
+			identifier: varTag.variableNotFound
+			count: 1
+			path: src/QueryBuilder.php
