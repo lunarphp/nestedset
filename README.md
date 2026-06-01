@@ -21,6 +21,7 @@ by Alexander Kalnoy, kept current for modern Laravel.
     - [Helper methods](#helper-methods)
     - [Checking consistency](#checking-consistency)
     - [Scoping](#scoping)
+- [Contributing](#contributing)
 - [License](#license)
 
 ## What are nested sets?
@@ -658,6 +659,21 @@ After [setting up your model](#the-model), fix the tree to populate `_lft` and
 ```php
 MyModel::fixTree();
 ```
+
+## Contributing
+
+Contributions are welcome. The test suite runs against SQLite, MySQL and
+PostgreSQL:
+
+```
+composer test      # run the test suite
+composer lint      # check code style (Laravel Pint)
+composer format    # fix code style
+composer analyse   # run static analysis (Larastan)
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for details, and
+[CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## License
 
