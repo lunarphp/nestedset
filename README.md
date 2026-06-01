@@ -691,7 +691,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for details, and
 
 ## License
 
-Released under the [MIT license](https://opensource.org/licenses/MIT).
+Released under the [MIT license](LICENSE.md).
 
 This package is a fork of [`kalnoy/nestedset`](https://github.com/lazychaser/laravel-nestedset).
 Copyright (c) 2017 Alexander Kalnoy. Maintained for Lunar by Neon Digital.
