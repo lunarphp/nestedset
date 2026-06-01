@@ -992,6 +992,13 @@ class NodeTest extends PHPUnit\Framework\TestCase
         $this->assertEquals(1, $category->getParentId());
     }
 
+    public function testIsNodeDetectsTraitUsers()
+    {
+        $this->assertTrue(NestedSet::isNode(new Category));
+        $this->assertFalse(NestedSet::isNode(new \stdClass));
+        $this->assertFalse(NestedSet::isNode('not an object'));
+    }
+
 }
 
 function all($items)
