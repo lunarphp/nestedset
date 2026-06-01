@@ -2,6 +2,7 @@
 
 namespace Lunar\Nestedset;
 
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -25,18 +26,28 @@ class QueryBuilder extends Builder
      */
     public function getNodeData(mixed $id, bool $required = false): array
     {
-        $query = $this->toBase();
+        $lftName = $this->model->getLftName();
+        $rgtName = $this->model->getRgtName();
 
-        $query->where($this->model->getKeyName(), '=', $id);
-
-        $data = $query->first([$this->model->getLftName(),
-            $this->model->getRgtName()]);
+        // Select lft/rgt explicitly rather than passing them to first(), which
+        // is ignored when a global scope has already set the query columns
+        // (e.g. via addSelect). select() resets the columns so we always get
+        // exactly these two, regardless of any scope on the model.
+        $data = (array) $this->toBase()
+            ->select([$lftName, $rgtName])
+            ->where($this->model->getKeyName(), '=', $id)
+            ->first();
 
         if (! $data && $required) {
             throw new ModelNotFoundException;
         }
 
-        return (array) $data;
+        // Return lft/rgt in a known order and nothing else. A global scope may
+        // otherwise reorder or add columns, breaking getPlainNodeData()'s
+        // positional [$lft, $rgt] destructuring (see issue #513).
+        return $data
+            ? [$lftName => $data[$lftName], $rgtName => $data[$rgtName]]
+            : [];
     }
 
     /**
@@ -301,6 +312,9 @@ class QueryBuilder extends Builder
 
         $query = $this->model
             ->newScopedQuery('_d')
+            // Carry over any global scopes removed from the outer query so the
+            // depth subquery counts the same set of ancestors.
+            ->withoutGlobalScopes($this->removedScopes)
             ->toBase()
             ->selectRaw('count(1) - 1')
             ->from($this->model->getTable().' as '.$alias)
@@ -494,7 +508,10 @@ class QueryBuilder extends Builder
         extract($params);
 
         /** @var int $height */
-        if ($height > 0) {
+        // Use >= 0 so that a height of 0 renders as "+0" rather than being
+        // concatenated onto the column (e.g. `"_rgt"0`), which is invalid SQL
+        // on stricter drivers such as SQL Server.
+        if ($height >= 0) {
             $height = '+'.$height;
         }
 
@@ -507,7 +524,7 @@ class QueryBuilder extends Builder
         /** @var int $rgt */
         /** @var int $from */
         /** @var int $to */
-        if ($distance > 0) {
+        if ($distance >= 0) {
             $distance = '+'.$distance;
         }
 
@@ -521,23 +538,27 @@ class QueryBuilder extends Builder
     /**
      * Get statistics of errors of the tree.
      *
+     * The optional callback receives each check's query builder, allowing the
+     * caller to customise it — for example to drop a global scope that would
+     * otherwise interfere with the integrity checks.
+     *
      * @since 2.0
      */
-    public function countErrors(): array
+    public function countErrors(?Closure $callback = null): array
     {
         $checks = [];
 
         // Check if lft and rgt values are ok
-        $checks['oddness'] = $this->getOdnessQuery();
+        $checks['oddness'] = $this->getOdnessQuery($callback);
 
         // Check if lft and rgt values are unique
-        $checks['duplicates'] = $this->getDuplicatesQuery();
+        $checks['duplicates'] = $this->getDuplicatesQuery($callback);
 
         // Check if parent_id is set correctly
-        $checks['wrong_parent'] = $this->getWrongParentQuery();
+        $checks['wrong_parent'] = $this->getWrongParentQuery($callback);
 
         // Check for nodes that have missing parent
-        $checks['missing_parent'] = $this->getMissingParentQuery();
+        $checks['missing_parent'] = $this->getMissingParentQuery($callback);
 
         $query = $this->query->newQuery();
 
@@ -550,10 +571,11 @@ class QueryBuilder extends Builder
         return (array) $query->first();
     }
 
-    protected function getOdnessQuery(): BaseQueryBuilder
+    protected function getOdnessQuery(?Closure $callback = null): BaseQueryBuilder
     {
         return $this->model
             ->newNestedSetQuery()
+            ->when($callback, $callback)
             ->toBase()
             ->whereNested(function (BaseQueryBuilder $inner) {
                 [$lft, $rgt] = $this->wrappedColumns();
@@ -563,7 +585,7 @@ class QueryBuilder extends Builder
             });
     }
 
-    protected function getDuplicatesQuery(): BaseQueryBuilder
+    protected function getDuplicatesQuery(?Closure $callback = null): BaseQueryBuilder
     {
         $table = $this->wrappedTable();
         $keyName = $this->wrappedKey();
@@ -576,6 +598,7 @@ class QueryBuilder extends Builder
 
         $query = $this->model
             ->newNestedSetQuery($firstAlias)
+            ->when($callback, $callback)
             ->toBase()
             ->from($this->query->raw("{$table} as {$waFirst}, {$table} {$waSecond}"))
             ->whereRaw("{$waFirst}.{$keyName} < {$waSecond}.{$keyName}")
@@ -591,7 +614,7 @@ class QueryBuilder extends Builder
         return $this->model->applyNestedSetScope($query, $secondAlias);
     }
 
-    protected function getWrongParentQuery(): BaseQueryBuilder
+    protected function getWrongParentQuery(?Closure $callback = null): BaseQueryBuilder
     {
         $table = $this->wrappedTable();
         $keyName = $this->wrappedKey();
@@ -610,6 +633,7 @@ class QueryBuilder extends Builder
 
         $query = $this->model
             ->newNestedSetQuery('c')
+            ->when($callback, $callback)
             ->toBase()
             ->from($this->query->raw("{$table} as {$waChild}, {$table} as {$waParent}, $table as {$waInterm}"))
             ->whereRaw("{$waChild}.{$parentIdName}={$waParent}.{$keyName}")
@@ -629,12 +653,13 @@ class QueryBuilder extends Builder
         return $query;
     }
 
-    protected function getMissingParentQuery(): BaseQueryBuilder
+    protected function getMissingParentQuery(?Closure $callback = null): BaseQueryBuilder
     {
         return $this->model
             ->newNestedSetQuery()
+            ->when($callback, $callback)
             ->toBase()
-            ->whereNested(function (BaseQueryBuilder $inner) {
+            ->whereNested(function (BaseQueryBuilder $inner) use ($callback) {
                 $grammar = $this->query->getGrammar();
 
                 $table = $this->wrappedTable();
@@ -645,6 +670,7 @@ class QueryBuilder extends Builder
 
                 $existsCheck = $this->model
                     ->newNestedSetQuery()
+                    ->when($callback, $callback)
                     ->toBase()
                     ->selectRaw('1')
                     ->from($this->query->raw("{$table} as {$wrappedAlias}"))
@@ -663,9 +689,9 @@ class QueryBuilder extends Builder
      *
      * @since 2.0
      */
-    public function getTotalErrors(): int
+    public function getTotalErrors(?Closure $callback = null): int
     {
-        return array_sum($this->countErrors());
+        return array_sum($this->countErrors($callback));
     }
 
     /**
@@ -673,9 +699,9 @@ class QueryBuilder extends Builder
      *
      * @since 2.0
      */
-    public function isBroken(): bool
+    public function isBroken(?Closure $callback = null): bool
     {
-        return $this->getTotalErrors() > 0;
+        return $this->getTotalErrors($callback) > 0;
     }
 
     /**
@@ -684,9 +710,11 @@ class QueryBuilder extends Builder
      * Nodes with invalid parent are saved as roots.
      *
      * @param  null|NodeTrait|Model  $root
+     * @param  null|Closure  $callback  Customise the query used to load nodes,
+     *                                  e.g. to drop an interfering global scope.
      * @return int The number of changed nodes
      */
-    public function fixTree($root = null): int
+    public function fixTree($root = null, ?Closure $callback = null): int
     {
         $columns = [
             $this->model->getKeyName(),
@@ -697,6 +725,7 @@ class QueryBuilder extends Builder
 
         $dictionary = $this->model
             ->newNestedSetQuery()
+            ->when($callback, $callback)
             ->when($root, function (self $query) use ($root) {
                 return $query->whereDescendantOf($root);
             })
@@ -711,9 +740,9 @@ class QueryBuilder extends Builder
     /**
      * @param  NodeTrait|Model  $root
      */
-    public function fixSubtree($root): int
+    public function fixSubtree($root, ?Closure $callback = null): int
     {
-        return $this->fixTree($root);
+        return $this->fixTree($root, $callback);
     }
 
     /**

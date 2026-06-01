@@ -567,6 +567,20 @@ Category::fixTree();
 Category::fixSubtree($root);
 ```
 
+#### Customising the query
+
+If your model defines a global scope that interferes with the integrity checks
+(for example one that adds columns or self-join-unsafe `where` clauses), pass a
+callback to customise the query used by `isBroken()`, `countErrors()`,
+`getTotalErrors()`, `fixTree()` and `fixSubtree()`. The most common use is
+dropping a global scope:
+
+```php
+Category::isBroken(fn ($query) => $query->withoutGlobalScopes());
+
+Category::fixTree(null, fn ($query) => $query->withoutGlobalScopes());
+```
+
 ### Scoping
 
 Imagine you have `Menu` and `MenuItem` models with a one-to-many relationship, where
