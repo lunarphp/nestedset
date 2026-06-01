@@ -451,7 +451,7 @@ class NodeTest extends TestCase
     public function test_to_tree_builds_with_custom_order()
     {
         $tree = Category::whereBetween('_lft', [8, 17])
-            ->orderBy('title')
+            ->orderBy('name')
             ->get()
             ->toTree();
 
