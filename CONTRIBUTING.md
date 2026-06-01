@@ -46,6 +46,13 @@ New code is analysed at PHPStan level 5. Pre-existing findings are captured in
 `phpstan-baseline.neon`; please do not add to the baseline — fix new findings
 instead.
 
+## Laravel Boost guideline
+
+The package ships an AI guideline for [Laravel Boost](https://laravel.com/docs/boost)
+at `resources/boost/guidelines/core.blade.php`. Boost renders it into a consuming
+app's `CLAUDE.md` / `AGENTS.md` during `boost:install`. When you change the public
+API, update this guideline so AI agents keep generating correct nested-set code.
+
 ## Reporting bugs
 
 Open an issue with a minimal reproduction (model definition, schema and the
