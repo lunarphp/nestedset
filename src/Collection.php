@@ -11,10 +11,8 @@ class Collection extends BaseCollection
      * Fill `parent` and `children` relationships for every node in the collection.
      *
      * This will overwrite any previously set relations.
-     *
-     * @return $this
      */
-    public function linkNodes()
+    public function linkNodes(): static
     {
         if ($this->isEmpty()) {
             return $this;
@@ -47,11 +45,8 @@ class Collection extends BaseCollection
      * To successfully build tree "id", "_lft" and "parent_id" keys must present.
      *
      * If `$root` is provided, the tree will contain only descendants of that node.
-     *
-     * @param  mixed  $root
-     * @return Collection
      */
-    public function toTree($root = false)
+    public function toTree(mixed $root = false): static
     {
         if ($this->isEmpty()) {
             return new static;
@@ -73,11 +68,7 @@ class Collection extends BaseCollection
         return new static($items);
     }
 
-    /**
-     * @param  mixed  $root
-     * @return int
-     */
-    protected function getRootNodeId($root = false)
+    protected function getRootNodeId(mixed $root = false): mixed
     {
         if (NestedSet::isNode($root)) {
             return $root->getKey();
@@ -105,11 +96,8 @@ class Collection extends BaseCollection
     /**
      * Build a list of nodes that retain the order that they were pulled from
      * the database.
-     *
-     * @param  bool  $root
-     * @return static
      */
-    public function toFlatTree($root = false)
+    public function toFlatTree(mixed $root = false): static
     {
         $result = new static;
 
@@ -124,11 +112,8 @@ class Collection extends BaseCollection
 
     /**
      * Flatten a tree into a non recursive array.
-     *
-     * @param  mixed  $parentId
-     * @return $this
      */
-    protected function flattenTree(self $groupedNodes, $parentId)
+    protected function flattenTree(self $groupedNodes, mixed $parentId): static
     {
         foreach ($groupedNodes->get($parentId, []) as $node) {
             $this->push($node);

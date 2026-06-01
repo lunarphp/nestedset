@@ -40,27 +40,12 @@ abstract class BaseRelation extends Relation
         parent::__construct($builder, $model);
     }
 
-    /**
-     * @return bool
-     */
-    abstract protected function matches(Model $model, $related);
+    abstract protected function matches(Model $model, Model $related): bool;
 
-    /**
-     * @param  QueryBuilder  $query
-     * @param  Model  $model
-     * @return void
-     */
-    abstract protected function addEagerConstraint($query, $model);
+    abstract protected function addEagerConstraint(QueryBuilder $query, Model $model): void;
 
-    /**
-     * @return string
-     */
-    abstract protected function relationExistenceCondition($hash, $table, $lft, $rgt);
+    abstract protected function relationExistenceCondition(string $hash, string $table, string $lft, string $rgt): string;
 
-    /**
-     * @param  array  $columns
-     * @return mixed
-     */
     public function getRelationExistenceQuery(EloquentBuilder $query, EloquentBuilder $parent,
         $columns = ['*']
     ) {
@@ -87,9 +72,8 @@ abstract class BaseRelation extends Relation
      * Initialize the relation on a set of models.
      *
      * @param  string  $relation
-     * @return array
      */
-    public function initRelation(array $models, $relation)
+    public function initRelation(array $models, $relation): array
     {
         return $models;
     }
@@ -98,9 +82,8 @@ abstract class BaseRelation extends Relation
      * Get a relationship join table hash.
      *
      * @param  bool  $incrementJoinCount
-     * @return string
      */
-    public function getRelationCountHash($incrementJoinCount = true)
+    public function getRelationCountHash($incrementJoinCount = true): string
     {
         return 'nested_set_'.($incrementJoinCount ? static::$selfJoinCount++ : static::$selfJoinCount);
     }
@@ -117,11 +100,8 @@ abstract class BaseRelation extends Relation
 
     /**
      * Set the constraints for an eager load of the relation.
-     *
-     *
-     * @return void
      */
-    public function addEagerConstraints(array $models)
+    public function addEagerConstraints(array $models): void
     {
         $this->query->whereNested(function (Builder $inner) use ($models) {
             // We will use this query in order to apply constraints to the
@@ -138,9 +118,8 @@ abstract class BaseRelation extends Relation
      * Match the eagerly loaded results to their parents.
      *
      * @param  string  $relation
-     * @return array
      */
-    public function match(array $models, EloquentCollection $results, $relation)
+    public function match(array $models, EloquentCollection $results, $relation): array
     {
         foreach ($models as $model) {
             $related = $this->matchForModel($model, $results);
@@ -151,10 +130,7 @@ abstract class BaseRelation extends Relation
         return $models;
     }
 
-    /**
-     * @return Collection
-     */
-    protected function matchForModel(Model $model, EloquentCollection $results)
+    protected function matchForModel(Model $model, EloquentCollection $results): EloquentCollection
     {
         $result = $this->related->newCollection();
 
@@ -169,10 +145,8 @@ abstract class BaseRelation extends Relation
 
     /**
      * Get the plain foreign key.
-     *
-     * @return mixed
      */
-    public function getForeignKeyName()
+    public function getForeignKeyName(): string
     {
         // Return a stub value for relation
         // resolvers which need this function.
@@ -181,10 +155,8 @@ abstract class BaseRelation extends Relation
 
     /**
      * Get the Qualify plain foreign key.
-     *
-     * @return mixed
      */
-    public function getQualifiedForeignKeyName()
+    public function getQualifiedForeignKeyName(): string
     {
         // Return a stub value for relation
         // resolvers which need this function.

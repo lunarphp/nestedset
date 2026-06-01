@@ -7,7 +7,7 @@ use Illuminate\Support\ServiceProvider;
 
 class NestedSetServiceProvider extends ServiceProvider
 {
-    public function register()
+    public function register(): void
     {
         Blueprint::macro('nestedSet', function () {
             NestedSet::columns($this);
