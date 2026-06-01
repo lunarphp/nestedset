@@ -97,6 +97,36 @@ jobs:
           DB_USERNAME: postgres
           DB_PASSWORD: password
 
+  static-analysis:
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    env:
+      COMPOSER_NO_INTERACTION: 1
+
+    name: Static Analysis
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer update -o --quiet --prefer-dist
+
+      - name: Run Pint
+        run: composer lint
+
+      - name: Run PHPStan
+        run: composer analyse
+
   coverage:
     runs-on: ubuntu-latest
 
